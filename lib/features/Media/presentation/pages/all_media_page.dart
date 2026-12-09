@@ -206,6 +206,7 @@ class _AllMediaPageState extends ConsumerState<AllMediaPage> {
 
   ///this function is used to return a specific tile 
   ///depending on the type of the media
+  //TODO create here it's own tile 
   Widget decideTile(MediaForm media){
     if(mediaFileFormats.contains(media.filetype)){
       return FileTile(mediaItem: media ,  key: ValueKey(media.id));

@@ -65,7 +65,9 @@ class ImageVideosFileSheet extends ConsumerWidget {
                 label: 'Images',
                 onTap: () {
                   Navigator.of(context).pop();
-                  context.push('/home/courses/${courseDetail.uuid}/images' , extra: courseDetail);
+                  context.push(
+  '/home/semester/${courseDetail.semesterUuid}/courses/${courseDetail.uuid}/images',
+);
                   
                 },
               ),
@@ -75,7 +77,10 @@ class ImageVideosFileSheet extends ConsumerWidget {
                 label: 'Videos',
                 onTap: () {
                    Navigator.of(context).pop();
-                  context.push('/home/courses/${courseDetail.uuid}/videos' , extra: courseDetail);
+                  context.push(
+  '/home/semester/${courseDetail.semesterUuid}/courses/${courseDetail.uuid}/videos',
+  
+);
                  
                 },
               ),
@@ -85,7 +90,9 @@ class ImageVideosFileSheet extends ConsumerWidget {
                 label: 'Files',
                 onTap: () {
                   Navigator.of(context).pop();
-                  context.push('/home/courses/${courseDetail.uuid}/files' , extra: courseDetail);
+                  context.push(
+  '/home/semester/${courseDetail.semesterUuid}/courses/${courseDetail.uuid}/files',
+);
                  
                 },
               ),

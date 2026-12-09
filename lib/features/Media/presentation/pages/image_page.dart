@@ -10,6 +10,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/providersAndForms/courses/form.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/providersAndForms/media/form.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/providersAndForms/media/media_provider.dart';
+import 'package:flutterfrontenduniprojectmanager/core/ui/errorpage/error_page.dart';
+import 'package:flutterfrontenduniprojectmanager/core/ui/loadingpage/loadingpage.dart';
+import 'package:flutterfrontenduniprojectmanager/features/Media/presentation/pages/image_page_vm.dart';
 import 'package:flutterfrontenduniprojectmanager/features/Media/presentation/widgets/favorite_filter.dart';
 import 'package:flutterfrontenduniprojectmanager/features/Media/presentation/widgets/imageAppbar.dart';
 import 'package:flutterfrontenduniprojectmanager/features/Media/service/ImageService/media_image_service.dart';
@@ -18,10 +21,8 @@ import 'package:flutterfrontenduniprojectmanager/router/routes_data.dart';
 import 'package:go_router/go_router.dart';
 
 class ImagePage extends ConsumerStatefulWidget {
-  
-  const ImagePage({super.key, required this.courseData});
-  
-  final Course courseData;
+  const ImagePage({super.key, required this.courseUuid});
+  final String courseUuid;
 
   @override
   ConsumerState<ImagePage> createState() => _ImagePageState();
@@ -29,6 +30,7 @@ class ImagePage extends ConsumerStatefulWidget {
 
 class _ImagePageState extends ConsumerState<ImagePage> {
   final _scrollController = ScrollController();
+  AsyncValue<Course?> _course = const AsyncLoading();
   bool _loadingMore = false;
   bool _hasMore = true;
 
@@ -36,38 +38,61 @@ class _ImagePageState extends ConsumerState<ImagePage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    ref.read(mediaServiceProvider.notifier).readData(widget.courseData.uuid!, mediaImageFormats);
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(ImagePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.courseUuid != widget.courseUuid) _load();
   }
 
   @override
   void dispose() {
-    _scrollController.dispose(); 
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _load() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      setState(() {
+        _course = const AsyncLoading();
+        _hasMore = true;
+      });
+
+      final vm = ref.read(imagePageVmProvider.notifier);
+      final result =
+          await AsyncValue.guard(() => vm.loadCourse(widget.courseUuid));
+      if (!mounted) return;
+
+      if (result.hasError) {
+        vm.logger.e('loadCourse failed',
+            error: result.error, stackTrace: result.stackTrace);
+      }
+      setState(() => _course = result);
+
+      if (result.value != null) {
+        await vm.loadImages(widget.courseUuid);
+      }
+    });
   }
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     final pos = _scrollController.position;
-    if (pos.pixels >= pos.maxScrollExtent - 100) {
-      _loadMore();
-     
-    }
+    if (pos.pixels >= pos.maxScrollExtent - 100) _loadMore();
   }
 
   Future<void> _loadMore() async {
-    if (_loadingMore || !_hasMore) return;
+    if (_loadingMore || !_hasMore || _course.value == null) return;
     _loadingMore = true;
     try {
-       print("loading more..");
-      final before = ref.read(mediaProvider)?.length ?? 0;
-
-      await ref
-          .read(mediaServiceProvider.notifier)
-          .readData(widget.courseData.uuid!, ['png', 'jpg']);
-
+      final gotMore = await ref
+          .read(imagePageVmProvider.notifier)
+          .loadMore(widget.courseUuid);
       if (!mounted) return;
-      final after = ref.read(mediaProvider)?.length ?? 0;
-      if (after == before) _hasMore = false;   
+      if (!gotMore) _hasMore = false;
     } finally {
       _loadingMore = false;
     }
@@ -77,27 +102,40 @@ class _ImagePageState extends ConsumerState<ImagePage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      backgroundColor: scheme.surface,
-      body: PopScope(
-        onPopInvokedWithResult: (didPop, result) {
-       if (didPop) {ref.read(mediaProvider.notifier).resetMediaState();ref.read(currentFavStateProvider.notifier).resetToFalse();}
+    return PopScope(
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) ref.read(imagePageVmProvider.notifier).resetOnExit();
+      },
+      child: _course.when(
+        loading: () => const AppLoadingPage(message: 'Loading images...'),
+        error: (e, _) => AppErrorPage(onRetry: _load),
+        data: (course) {
+          if (course == null) {
+            return const AppErrorPage(
+              title: 'Course not found',
+              message: 'It may have been deleted or hasn\'t synced yet.',
+            );
+          }
+          return Scaffold(
+            backgroundColor: scheme.surface,
+            body: CustomScrollView(
+              controller: _scrollController,
+              slivers: [
+                ImageAppBar(courseDetails: course),
+                _ImageGridBody(course: course,),
+              ],
+            ),
+          );
         },
-        child: CustomScrollView(
-          controller: _scrollController,       
-          slivers: [
-            ImageAppBar(courseDetails: widget.courseData),
-            _ImageGridBody(),             
-          ],
-        ),
       ),
     );
   }
 }
 
 
-
 class _ImageGridBody extends ConsumerWidget {
+  final Course course;
+  const _ImageGridBody({required this.course});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -157,7 +195,7 @@ class _ImageGridBody extends ConsumerWidget {
         
         itemBuilder: (context, index) {
           final media = mediaList[index];
-          return ImageTile(mediaItem: media ,  key: ValueKey(media.id), );
+          return ImageTile(mediaItem: media ,  key: ValueKey(media.id),course:course , );
         },
       ),
     );
@@ -165,9 +203,10 @@ class _ImageGridBody extends ConsumerWidget {
 }
 
 class ImageTile extends ConsumerStatefulWidget {
-  const ImageTile({super.key, required this.mediaItem});
+  const ImageTile({super.key, required this.mediaItem , required this.course});
 
   final MediaForm mediaItem;
+  final Course course;
 
   @override
   ConsumerState<ImageTile> createState() => _ImageTileState();
@@ -223,8 +262,7 @@ Widget build(BuildContext context) {
 
   return GestureDetector(
     onTap: () {
-      context.push('/home/courses/${widget.mediaItem.courseUuid}/images/image/${widget.mediaItem.uuid}' , 
-      extra: ImageRouteData(bytes: byte, imageDetail: widget.mediaItem)
+      context.push('/home/semester/${widget.course.semesterUuid}/courses/${widget.mediaItem.courseUuid}/images/image/${widget.mediaItem.uuid}', 
       );
     },
     child: Column(

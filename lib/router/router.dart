@@ -3,7 +3,7 @@
 // See LICENSE.md in the project root or https://polyformproject.org/licenses/noncommercial/1.0.0 for full terms.
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/DataServices/writing_courses.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/DataServices/writing_media.dart';
@@ -101,28 +101,18 @@ final routerProvider = Provider<GoRouter>((ref){
             },
             ),
             GoRoute(
-              path:'courses',
+              path:'semester/:semesteruuid',
               builder : (context , state){
+                final semesterUuid =  state.pathParameters['semesteruuid']!;
                 
-                final extra = state.extra;
-                ///for some unkown reason , when we click at semester at the app startup , 
-                ///go router behave with semester as a _Map<String, dynamic> , and fail to parse it to "semester" back again,
-                ///so right now i handled this case by manually turning back the map to "semester" object when failing ,
-                ///it is not the final solution , just a guard ,until we know the route of the problem which caused this failure.
-                ///it is safe to use fromjson here because the semester object also have tojson method with the same keys 
-
-                final semester = extra is Semester
-                      ? extra
-                      : Semester.fromJson(extra as Map<String, dynamic>);
-                
-                return CoursesPage(semester: semester);
+                return CoursesPage(semesterUuid: semesterUuid);
               },
               routes: [
                 GoRoute(
-                  path: ':courseuuid/images',
+                  path: 'courses/:courseuuid/images',
                   builder: (context, state) {
-                    final course = state.extra as Course;
-                    return ImagePage(courseData: course,);
+                    final courseUuid = state.pathParameters['courseuuid']!;
+                    return ImagePage(courseUuid: courseUuid,);
                   },
                   routes: [
                     GoRoute(
@@ -138,14 +128,14 @@ final routerProvider = Provider<GoRouter>((ref){
                   ]
                 ),
                 GoRoute(
-                  path: ':courseuuid/files',
+                  path: 'courses/:courseuuid/files',
                   builder: (context, state) {
                     final course = state.extra as Course;
                     return FilePage(courseData: course);
                   },
                 ),
                 GoRoute(
-                  path: ':courseuuid/videos',
+                  path: 'courses/:courseuuid/videos',
                   builder: (context , state){
                     final course = state.extra as Course;
                     return VideoPage(courseData: course);

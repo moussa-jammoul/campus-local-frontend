@@ -418,8 +418,8 @@ class _SemesterTile extends ConsumerWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: () {
-            
-            context.go('/home/courses' , extra: semester);
+          
+            context.go('/home/semester/${semester.uuid}');
              
           },
           onLongPress: () {
