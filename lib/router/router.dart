@@ -87,11 +87,21 @@ final routerProvider = Provider<GoRouter>((ref){
         routes: [
 
           GoRoute(
-            path: 'allmedia',
-            builder: (context, state) {
-              return AllMediaPage();
-            },
-          ),
+  path: 'allmedia',
+  builder: (context, state) => AllMediaPage(),
+  routes: [
+    GoRoute(
+      path: 'detailedimage/:uuid',
+      builder: (context, state) =>
+          DetailedImage(imageUuid: state.pathParameters['uuid']!),
+    ),
+    GoRoute(
+      path: 'detailedvideo/:uuid',
+      builder: (context, state) =>
+          VideoDetailLoader(videoUuid: state.pathParameters['uuid']!),
+    ),
+  ],
+),
 
 
           GoRoute(
@@ -109,48 +119,34 @@ final routerProvider = Provider<GoRouter>((ref){
               },
               routes: [
                 GoRoute(
-                  path: 'courses/:courseuuid/images',
-                  builder: (context, state) {
-                    final courseUuid = state.pathParameters['courseuuid']!;
-                    return ImagePage(courseUuid: courseUuid,);
-                  },
-                  routes: [
-                    GoRoute(
-                      path: 'image/:uuid',
-                      builder: (context, state) {
-                        
-                        final data = state.extra as ImageRouteData;
-                       
-                        return DetailedImage(binary: data.bytes, imageDetail: data.imageDetail );
-                      },
-
-                    )
-                  ]
-                ),
-                GoRoute(
-                  path: 'courses/:courseuuid/files',
-                  builder: (context, state) {
-                    final course = state.extra as Course;
-                    return FilePage(courseData: course);
-                  },
-                ),
-                GoRoute(
-                  path: 'courses/:courseuuid/videos',
-                  builder: (context , state){
-                    final course = state.extra as Course;
-                    return VideoPage(courseData: course);
-                  },
-                  routes: [
-                    GoRoute(
-                      path: 'video/:uuid',
-                      builder: (context, state) {
-                        final data = state.extra as VideoRouteData;
-                       
-                        return VideoPlayerPage(videoPath: data.explicitPath, videoDetail: data.videoDetails);  
-                      },
-                    )
-                  ]
-                )
+  path: 'courses/:courseuuid/images',
+  builder: (context, state) =>
+      ImagePage(courseUuid: state.pathParameters['courseuuid']!),
+  routes: [
+    GoRoute(
+      path: 'image/:uuid',
+      builder: (context, state) =>
+          DetailedImage(imageUuid: state.pathParameters['uuid']!),
+    ),
+  ],
+),
+GoRoute(
+  path: 'courses/:courseuuid/files',
+  builder: (context, state) =>
+      FilePage(courseUuid: state.pathParameters['courseuuid']!),
+),
+GoRoute(
+  path: 'courses/:courseuuid/videos',
+  builder: (context, state) =>
+      VideoPage(courseUuid: state.pathParameters['courseuuid']!),
+  routes: [
+    GoRoute(
+      path: 'video/:uuid',
+      builder: (context, state) =>
+          VideoDetailLoader(videoUuid: state.pathParameters['uuid']!),
+    ),
+  ],
+),
 
               ]
             )

@@ -8,73 +8,112 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/providersAndForms/media/form.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/providersAndForms/media/media_provider.dart';
+import 'package:flutterfrontenduniprojectmanager/core/ui/errorpage/error_page.dart';
+import 'package:flutterfrontenduniprojectmanager/core/ui/loadingpage/loadingpage.dart';
 import 'package:flutterfrontenduniprojectmanager/features/Media/presentation/widgets/media_detail_sheet.dart';
+import 'package:flutterfrontenduniprojectmanager/features/Media/service/ImageService/media_image_service.dart';
 import 'package:go_router/go_router.dart';
 import 'package:collection/collection.dart';
 
 
 const double ktoolbarheightAppbar = 40;
 
-class DetailedImage extends ConsumerWidget {
-  const DetailedImage({super.key, required this.binary, required this.imageDetail });
-  final MediaForm imageDetail;
-  final Uint8List? binary;  
- 
-  
+class DetailedImage extends ConsumerStatefulWidget {
+  const DetailedImage({super.key, required this.imageUuid});
+  final String imageUuid;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DetailedImage> createState() => _DetailedImageState();
+}
+
+class _DetailedImageState extends ConsumerState<DetailedImage> {
+  late final MediaImageService _service;
+  Uint8List? _binary;
+  bool _bytesLoaded = false;
+  int? _loadedId;
+
+  @override
+  void initState() {
+    super.initState();
+    _service = ref.read(mediaImageServiceProvider.notifier);
+    _loadBytes();
+  }
+
+  Future<void> _loadBytes() async {
+    final media = ref
+        .read(mediaProvider)
+        ?.firstWhereOrNull((m) => m.uuid == widget.imageUuid);
+    final id = media?.id;
+    if (id == null) return;
+
+    _loadedId = id;
+    final result = await _service.returnMediaImage(id);
+    if (!mounted) return;
+    setState(() {
+      _binary = result;
+      _bytesLoaded = true;
+    });
+  }
+
+  @override
+  void dispose() {
+   
+    final id = _loadedId;
+    if (id != null) _service.markInvisibleImage(id);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bool mediaExistLocally = imageDetail.mediaExistLocally ?? true; //null not possible , because always the data base init it , and we re-read the inserted data , so we will consider it as true if somehow it read the state directly
+
+    // watching the list gives us the live media, so edits show immediately
+    final media = ref
+        .watch(mediaProvider)
+        ?.firstWhereOrNull((m) => m.uuid == widget.imageUuid);
+
+    if (media == null) {
+      return const AppErrorPage(
+        title: 'Image not found',
+        message: 'It may have been deleted or is no longer loaded.',
+      );
+    }
+    if (!_bytesLoaded) return const AppLoadingPage(message: 'Loading image...');
+
+    final bool mediaExistLocally = media.mediaExistLocally ?? true;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         toolbarHeight: ktoolbarheightAppbar,
-  backgroundColor: Colors.transparent,
-  elevation: 0,
-  scrolledUnderElevation: 0,       
-  automaticallyImplyLeading: true,
-  actions: [
-    IconButton(
-      onPressed: () {
-        ///reading the last state of a media , because the passed imageDetail could hold
-        ///ghost data if the user updated the media and didn't exit the picture , so he 
-        ///will never see that the update really did anything , instead we rely here on always
-        ///reading the new media 
-        final live = ref
-          .read(mediaProvider)
-          ?.firstWhereOrNull((m) => m.uuid == imageDetail.uuid) ??
-      imageDetail;                        
-      MediaDetailSheet.show(context: context, media: live);
-      },
-      icon: const Icon(Icons.menu),
-    ),
-  ],
-),
-      body: 
-      
-      Center(
-        
-        child:
-        
-         binary == null || !mediaExistLocally
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: true,
+        actions: [
+          IconButton(
+            onPressed: () =>
+                MediaDetailSheet.show(context: context, media: media),
+            icon: const Icon(Icons.menu),
+          ),
+        ],
+      ),
+      body: Center(
+        child: _binary == null || !mediaExistLocally
             ? _brokenImage(scheme)
             : InteractiveViewer(
                 minScale: 1,
                 maxScale: 5,
                 child: Image.memory(
-                  binary!,
-                  fit: BoxFit.contain,     
+                  _binary!,
+                  fit: BoxFit.contain,
                   width: double.infinity,
                   height: double.infinity,
-
-                  
-                  errorBuilder: (context, error, stackTrace) => _brokenImage(scheme),
+                  errorBuilder: (context, error, stackTrace) =>
+                      _brokenImage(scheme),
                 ),
               ),
       ),
-      
     );
   }
 
@@ -82,20 +121,17 @@ class DetailedImage extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Icon(Icons.broken_image_outlined, size: 64, color: scheme.outline),
         const SizedBox(height: 12),
         Padding(
-          padding:EdgeInsetsGeometry.all(10),
-          child:  
-        Text(
-          
-          'Image could not be loaded or it does not exist in the current device , please make sure to run "Fetch Unavailable Media" inside the setting to get any missing media',
-          style: TextStyle(color: scheme.onSurfaceVariant),
-           textAlign: TextAlign.center,
-        ), 
-        )   
+          padding: const EdgeInsets.all(10),
+          child: Text(
+            'Image could not be loaded or it does not exist in the current device, please make sure to run "Fetch Unavailable Media" inside the setting to get any missing media',
+            style: TextStyle(color: scheme.onSurfaceVariant),
+            textAlign: TextAlign.center,
+          ),
+        ),
       ],
     );
   }

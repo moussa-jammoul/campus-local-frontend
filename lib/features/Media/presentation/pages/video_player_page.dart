@@ -6,10 +6,65 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/providersAndForms/media/form.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/providersAndForms/media/media_provider.dart';
+import 'package:flutterfrontenduniprojectmanager/core/ui/errorpage/error_page.dart';
+import 'package:flutterfrontenduniprojectmanager/core/ui/loadingpage/loadingpage.dart';
 import 'package:flutterfrontenduniprojectmanager/features/Media/presentation/widgets/media_detail_sheet.dart';
 import 'package:flutterfrontenduniprojectmanager/features/Media/presentation/widgets/video_player_box.dart';
+import 'package:flutterfrontenduniprojectmanager/features/Media/service/VideoService/media_video_service.dart';
 
 const double ktoolbarheightAppbar = 40;
+
+class VideoDetailLoader extends ConsumerStatefulWidget {
+  const VideoDetailLoader({super.key, required this.videoUuid});
+  final String videoUuid;
+
+  @override
+  ConsumerState<VideoDetailLoader> createState() => _VideoDetailLoaderState();
+}
+
+class _VideoDetailLoaderState extends ConsumerState<VideoDetailLoader> {
+  Future<String?>? _pathFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    final media = ref
+        .read(mediaProvider)
+        ?.firstWhereOrNull((m) => m.uuid == widget.videoUuid);
+    if (media != null) {
+      _pathFuture = ref
+          .read(mediaVideopServiceProvider.notifier)
+          .returnVideoExplicitePath(media.filepath);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = ref
+        .watch(mediaProvider)
+        ?.firstWhereOrNull((m) => m.uuid == widget.videoUuid);
+
+    if (media == null || _pathFuture == null) {
+      return const AppErrorPage(
+        title: 'Video not found',
+        message: 'It may have been deleted or is no longer loaded.',
+      );
+    }
+
+    return FutureBuilder<String?>(
+      future: _pathFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const AppLoadingPage(message: 'Loading video...');
+        }
+        if (snapshot.hasError) return const AppErrorPage();
+        return VideoPlayerPage(videoPath: snapshot.data, videoDetail: media);
+      },
+    );
+  }
+}
+
+
 
 class VideoPlayerPage extends ConsumerWidget {
   const VideoPlayerPage({
