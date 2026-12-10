@@ -13,6 +13,10 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
 
+
+
+
+
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   ThemeModeNotifier([this._initial]);
 
@@ -59,6 +63,7 @@ class ColorsData {
 }
 
 class ThemeInfo {
+ 
   ThemeInfo._();
 
   // =========================================================

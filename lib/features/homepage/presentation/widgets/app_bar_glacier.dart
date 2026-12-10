@@ -8,6 +8,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/providersAndForms/userAdditionalData/additionalDataFromLogin/addional_data_from_login.dart';
+import 'package:flutterfrontenduniprojectmanager/features/homepage/presentation/widgets/avatar.dart';
 import 'package:flutterfrontenduniprojectmanager/features/homepage/presentation/widgets/card_style.dart';
 import 'package:flutterfrontenduniprojectmanager/features/homepage/service/home_page_services.dart';
 import 'package:go_router/go_router.dart';
@@ -75,32 +76,7 @@ class AppBarGlacier extends ConsumerWidget {
                 child: Row(
                   children: [
                     
-                    Stack(
-                      children: [
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundColor: scheme.primaryContainer,
-                          child: Icon(
-                            Icons.person_rounded,
-                            size: 22,
-                            color: scheme.onPrimaryContainer,
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: Colors.green,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: scheme.surface, width: 2),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    PulsingAvatar(),
                     const SizedBox(width: 12),
                     
                     // User Title Info
@@ -130,7 +106,7 @@ class AppBarGlacier extends ConsumerWidget {
 
                     // Actions
                     IconButton(
-                      icon: const Icon(Icons.settings_outlined, size: 20),
+                      icon: const Icon(Icons.settings, size: 20),
                       onPressed: () => context.go('/home/settings'),
                      
                     ),

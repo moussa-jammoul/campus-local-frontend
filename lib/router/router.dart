@@ -3,6 +3,7 @@
 // See LICENSE.md in the project root or https://polyformproject.org/licenses/noncommercial/1.0.0 for full terms.
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutterfrontenduniprojectmanager/router/router_animation_transition.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutterfrontenduniprojectmanager/core/database/local/DataServices/writing_courses.dart';
@@ -45,7 +46,7 @@ final routerProvider = Provider<GoRouter>((ref){
  final routerNotifier = RefreshListenAbleRouterNotifier(ref);
 
  return GoRouter(
-  debugLogDiagnostics: true,
+  
     navigatorKey: navigatorKey,
     refreshListenable:routerNotifier ,
     
@@ -66,100 +67,103 @@ final routerProvider = Provider<GoRouter>((ref){
       return null;
 },
     routes: [
+  GoRoute(
+    path: '/login',
+    pageBuilder: (context, state) =>
+        fadePage(state: state, child: LoginPage()),
+  ),
+  GoRoute(
+    path: '/waitingToVerify',
+    pageBuilder: (context, state) =>
+        fadePage(state: state, child: WaitingToVerfiyEmailPage()),
+  ),
+  GoRoute(
+    path: '/home',
+    pageBuilder: (context, state) =>
+        fadePage(state: state, child: HomePage()),
+    routes: [
       GoRoute(
-        path: '/login',
-        builder: (context, state) {
-          return LoginPage();
-        },
-      ),
-      GoRoute(
-        path: '/waitingToVerify',
-         builder: (context, state) {
-          return WaitingToVerfiyEmailPage();
-        },
-
-      ),
-      GoRoute(
-        path: '/home',
-        builder: (context, state) {
-          return HomePage();
-        },
+        path: 'allmedia',
+        pageBuilder: (context, state) =>
+            slidePage(state: state, child: AllMediaPage()),
         routes: [
-
           GoRoute(
-  path: 'allmedia',
-  builder: (context, state) => AllMediaPage(),
-  routes: [
-    GoRoute(
-      path: 'detailedimage/:uuid',
-      builder: (context, state) =>
-          DetailedImage(imageUuid: state.pathParameters['uuid']!),
-    ),
-    GoRoute(
-      path: 'detailedvideo/:uuid',
-      builder: (context, state) =>
-          VideoDetailLoader(videoUuid: state.pathParameters['uuid']!),
-    ),
-  ],
-),
-
-
-          GoRoute(
-            path: 'settings',
-            builder: (context, state) {
-              return SettingsPage();
-            },
+            path: 'detailedimage/:uuid',
+            pageBuilder: (context, state) => slideUpPage(
+              state: state,
+              child: DetailedImage(imageUuid: state.pathParameters['uuid']!),
             ),
-            GoRoute(
-              path:'semester/:semesteruuid',
-              builder : (context , state){
-                final semesterUuid =  state.pathParameters['semesteruuid']!;
-                
-                return CoursesPage(semesterUuid: semesterUuid);
-              },
-              routes: [
-                GoRoute(
-  path: 'courses/:courseuuid/images',
-  builder: (context, state) =>
-      ImagePage(courseUuid: state.pathParameters['courseuuid']!),
-  routes: [
-    GoRoute(
-      path: 'image/:uuid',
-      builder: (context, state) =>
-          DetailedImage(imageUuid: state.pathParameters['uuid']!),
-    ),
-  ],
-),
-GoRoute(
-  path: 'courses/:courseuuid/files',
-  builder: (context, state) =>
-      FilePage(courseUuid: state.pathParameters['courseuuid']!),
-),
-GoRoute(
-  path: 'courses/:courseuuid/videos',
-  builder: (context, state) =>
-      VideoPage(courseUuid: state.pathParameters['courseuuid']!),
-  routes: [
-    GoRoute(
-      path: 'video/:uuid',
-      builder: (context, state) =>
-          VideoDetailLoader(videoUuid: state.pathParameters['uuid']!),
-    ),
-  ],
-),
-
-              ]
-            )
-        ]
+          ),
+          GoRoute(
+            path: 'detailedvideo/:uuid',
+            pageBuilder: (context, state) => slideUpPage(
+              state: state,
+              child: VideoDetailLoader(videoUuid: state.pathParameters['uuid']!),
+            ),
+          ),
+        ],
       ),
       GoRoute(
-        path: '/AdditionalDataSheet',
-        builder: (context, state) {
-          return  UserAdditionalDataRequirementPage();
-        },
-        )
-
+        path: 'settings',
+        pageBuilder: (context, state) =>
+            slidePage(state: state, child: SettingsPage()),
+      ),
+      GoRoute(
+        path: 'semester/:semesteruuid',
+        pageBuilder: (context, state) => slidePage(
+          state: state,
+          child: CoursesPage(semesterUuid: state.pathParameters['semesteruuid']!),
+        ),
+        routes: [
+          GoRoute(
+            path: 'courses/:courseuuid/images',
+            pageBuilder: (context, state) => slidePage(
+              state: state,
+              child: ImagePage(courseUuid: state.pathParameters['courseuuid']!),
+            ),
+            routes: [
+              GoRoute(
+                path: 'image/:uuid',
+                pageBuilder: (context, state) => slideUpPage(
+                  state: state,
+                  child: DetailedImage(imageUuid: state.pathParameters['uuid']!),
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'courses/:courseuuid/files',
+            pageBuilder: (context, state) => slidePage(
+              state: state,
+              child: FilePage(courseUuid: state.pathParameters['courseuuid']!),
+            ),
+          ),
+          GoRoute(
+            path: 'courses/:courseuuid/videos',
+            pageBuilder: (context, state) => slidePage(
+              state: state,
+              child: VideoPage(courseUuid: state.pathParameters['courseuuid']!),
+            ),
+            routes: [
+              GoRoute(
+                path: 'video/:uuid',
+                pageBuilder: (context, state) => slideUpPage(
+                  state: state,
+                  child: VideoDetailLoader(videoUuid: state.pathParameters['uuid']!),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     ],
+  ),
+  GoRoute(
+    path: '/AdditionalDataSheet',
+    pageBuilder: (context, state) =>
+        fadePage(state: state, child: UserAdditionalDataRequirementPage()),
+  ),
+],
   );
 
 });

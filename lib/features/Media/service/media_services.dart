@@ -182,6 +182,8 @@ class MediaServices extends Notifier<void> implements MediaServicesDomain {
       await ref.read(mediaProvider.notifier).deleteMedia(existing.id!);
       await ref.read(mediaManagmentProvider.notifier).deleteMediaFile(existing.filepath);
       
+      
+
 
       ///replacing the deleted one with a media , why we need it ? because when a user keep deleting a lot of
       ///media , remember we load paginated data when a user hit the scroll max ,when the user delete specific number
